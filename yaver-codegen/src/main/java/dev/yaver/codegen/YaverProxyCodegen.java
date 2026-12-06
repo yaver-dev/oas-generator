@@ -1318,6 +1318,17 @@ public class YaverProxyCodegen extends AbstractCSharpCodegen {
         return camelize(name);
     }
 
+    /**
+     * Applies the RPC bridge response contract: exactly one concrete 2xx response and
+     * ProblemDetails for every error response. Targets without the RPC bridge may relax
+     * the error part.
+     */
+    protected CodegenResponse resolveSuccessResponse(CodegenOperation op, List<ModelMap> allModels) {
+        CodegenResponse successResponse = ResponseContractValidator.requireSingleSuccessResponse(op, allModels);
+        ResponseContractValidator.requireProblemDetailsErrors(op, allModels);
+        return successResponse;
+    }
+
     @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         OperationMap operations = objs.getOperations();
@@ -1325,8 +1336,7 @@ public class YaverProxyCodegen extends AbstractCSharpCodegen {
 
         for (CodegenOperation op : operationList) {
 
-            CodegenResponse successResponse = ResponseContractValidator.requireSingleSuccessResponse(op, allModels);
-            ResponseContractValidator.requireProblemDetailsErrors(op, allModels);
+            CodegenResponse successResponse = resolveSuccessResponse(op, allModels);
 
             if (successResponse != null) {
                 op.vendorExtensions.put("hasSuccessResponse", true);

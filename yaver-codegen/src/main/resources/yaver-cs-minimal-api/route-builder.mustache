@@ -1,0 +1,20 @@
+{{>header}}
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+
+namespace {{packageName}};
+
+public static class {{apiName}}EndpointRouteBuilderExtensions
+{
+    /// <summary>
+    /// Maps every operation of the contract. Each operation resolves its handler interface from DI.
+    /// </summary>
+    public static RouteGroupBuilder Map{{apiName}}(this IEndpointRouteBuilder endpoints)
+    {
+        var group = endpoints.MapGroup("");
+        {{#x-mapi-apis}}
+        group.Map{{baseName}}Endpoints();
+        {{/x-mapi-apis}}
+        return group;
+    }
+}

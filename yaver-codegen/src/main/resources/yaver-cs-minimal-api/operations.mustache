@@ -1,0 +1,30 @@
+{{>header}}
+using System;
+using System.Collections.Generic;
+
+namespace {{packageName}};
+
+/// <summary>
+/// One operation of the contract as generated: the contract's operationId (also the endpoint name), method,
+/// route, success status, tag, handler interface, request body schema, required roles and whether it is anonymous.
+/// </summary>
+public sealed record {{apiName}}Operation(
+    string OperationId,
+    string HttpMethod,
+    string Path,
+    int SuccessStatusCode,
+    string Tag,
+    Type Handler,
+    string? BodySchema,
+    IReadOnlyList<string> Roles,
+    bool AllowAnonymous);
+
+public static class {{apiName}}Operations
+{
+    public static IReadOnlyList<{{apiName}}Operation> All { get; } =
+    [
+        {{#x-mapi-operations}}
+        new({{{operationId}}}, "{{httpMethod}}", {{{path}}}, {{successStatusCode}}, "{{tag}}", typeof({{handler}}), {{{bodySchema}}}, [{{{roles}}}], {{allowAnonymous}}),
+        {{/x-mapi-operations}}
+    ];
+}

@@ -9,6 +9,7 @@ Built on top of **openapi-generator 7.21.0**, targeting **Java 21** and **Maven*
 | ------------------------ | ---------- | ------------------------------------------------------------ |
 | `yaver-cs-fastendpoints` | C#         | FastEndpoints server-side endpoints, request/response models |
 | `yaver-cs-gateway`       | C#         | YARP gateway/proxy route configurations                      |
+| `yaver-cs-minimal-api`   | C#         | ASP.NET Core Minimal API server for Native AOT: routes, handler interfaces, `readonly struct` models, plain C# validation, one STJ `JsonSerializerContext` |
 | `yaver-proxy`            | C#         | gRPC service contracts + Mapperly mappers                    |
 | `yaver-fetch-client`     | TypeScript | Modern Fetch API client (ESM, middleware support, TS ≥ 5.9)  |
 | `yaver-ts-angular`       | TypeScript | Angular client library (Angular 9.x–18.x, ng-packagr build)  |

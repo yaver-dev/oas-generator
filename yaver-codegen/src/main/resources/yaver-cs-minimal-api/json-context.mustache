@@ -1,0 +1,40 @@
+{{>header}}
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using {{packageName}}.{{modelPackage}};
+
+namespace {{packageName}};
+
+/// <summary>
+/// System.Text.Json source generation for every model and response type of the contract.
+/// Web defaults (camelCase, case-insensitive reads) as in the FastEndpoints host.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+{{#x-mapi-json-types}}
+[JsonSerializable(typeof({{{type}}}), TypeInfoPropertyName = "{{propertyName}}")]
+{{/x-mapi-json-types}}
+public partial class {{apiName}}JsonContext : JsonSerializerContext
+{
+    /// <summary>
+    /// Names of the contract's component schemas, in ordinal order.
+    /// </summary>
+    public static IReadOnlyList<string> SchemaNames { get; } =
+    [
+        {{#x-mapi-schemas}}
+        {{{schema}}},
+        {{/x-mapi-schemas}}
+    ];
+
+    /// <summary>
+    /// Type metadata of a component schema by its contract name (golden and round-trip tests), or null.
+    /// </summary>
+    public JsonTypeInfo? GetSchemaTypeInfo(string schemaName) => schemaName switch
+    {
+        {{#x-mapi-schemas}}
+        {{{schema}}} => {{propertyName}},
+        {{/x-mapi-schemas}}
+        _ => null,
+    };
+}
