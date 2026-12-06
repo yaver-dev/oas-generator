@@ -1,0 +1,92 @@
+{{>header}}
+using System;
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Http;
+
+namespace {{packageName}};
+
+/// <summary>
+/// Validation rules of the contract, named after their FastEndpoints/FluentValidation counterparts.
+/// </summary>
+public enum ValidationRule
+{
+    NotNull,
+    NotEmpty,
+    IsInEnum,
+    MaximumLength,
+    MinimumLength,
+    LessThanOrEqualTo,
+    GreaterThanOrEqualTo,
+    Matches,
+}
+
+/// <summary>
+/// A failed rule. <see cref="CustomMessage"/> is the contract's x-message-* text, if any;
+/// <see cref="Argument"/> is the rule's limit or pattern. The host renders the message.
+/// </summary>
+public readonly record struct ValidationFailure(string PropertyPath, string PropertyName, ValidationRule Rule, string? CustomMessage, string? Argument);
+
+public sealed class ValidationResult
+{
+    private List<ValidationFailure>? _failures;
+
+    public bool IsValid => _failures is null;
+
+    public IReadOnlyList<ValidationFailure> Failures => _failures is null ? [] : _failures;
+
+    public void Add(string prefix, string propertyName, ValidationRule rule, string? customMessage, string? argument) =>
+        (_failures ??= []).Add(new ValidationFailure(prefix + propertyName, propertyName, rule, customMessage, argument));
+}
+
+/// <summary>
+/// Outcome of a handler: the success value written with the contract's status code, or an error result.
+/// </summary>
+public readonly struct HandlerResult<T>
+{
+    private HandlerResult(T value, IResult? error, bool isSuccess)
+    {
+        Value = value;
+        Error = error;
+        IsSuccess = isSuccess;
+    }
+
+    public bool IsSuccess { get; }
+
+    public T Value { get; }
+
+    public IResult? Error { get; }
+
+    public static HandlerResult<T> Success(T value) => new(value, null, true);
+
+    public static HandlerResult<T> Failure(IResult error) => new(default!, error ?? throw new ArgumentNullException(nameof(error)), false);
+
+    public static implicit operator HandlerResult<T>(T value) => Success(value);
+}
+
+/// <summary>
+/// Outcome of a handler whose success response has no body.
+/// </summary>
+public readonly struct HandlerResult
+{
+    private HandlerResult(IResult? error, bool isSuccess)
+    {
+        Error = error;
+        IsSuccess = isSuccess;
+    }
+
+    public bool IsSuccess { get; }
+
+    public IResult? Error { get; }
+
+    public static HandlerResult Success() => new(null, true);
+
+    public static HandlerResult Failure(IResult error) => new(error ?? throw new ArgumentNullException(nameof(error)), false);
+}
+
+public static partial class {{apiName}}Responses
+{
+    /// <summary>
+    /// Implemented by the host: renders validation failures in the API's error format.
+    /// </summary>
+    public static partial IResult ValidationFailed(HttpContext httpContext, ValidationResult validation);
+}

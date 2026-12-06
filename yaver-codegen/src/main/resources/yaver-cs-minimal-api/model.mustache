@@ -1,0 +1,83 @@
+{{>header}}
+{{#models}}
+{{#model}}
+using System;
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+{{#vendorExtensions.x-mapi-has-patterns}}
+using System.Text.RegularExpressions;
+{{/vendorExtensions.x-mapi-has-patterns}}
+{{^isEnum}}
+using {{packageName}};
+{{/isEnum}}
+
+namespace {{packageName}}.{{modelPackage}};
+
+{{#isEnum}}
+/// <summary>
+/// {{description}}{{^description}}{{classname}}{{/description}}
+/// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<{{classname}}>))]
+public enum {{classname}}
+{
+    {{#allowableValues}}
+    {{#enumVars}}
+    {{name}}{{^isString}} = {{{value}}}{{/isString}}{{#isString}}{{^vendorExtensions.x-zero-based-enum}} = {{-index}}{{/vendorExtensions.x-zero-based-enum}}{{/isString}},
+    {{/enumVars}}
+    {{/allowableValues}}
+}
+{{/isEnum}}
+{{^isEnum}}
+/// <summary>
+/// {{description}}{{^description}}{{classname}}{{/description}}
+/// </summary>
+public readonly partial struct {{classname}}
+{
+    {{#vars}}
+    {{#vendorExtensions.x-mapi-inner-enum}}
+    [JsonConverter(typeof(JsonStringEnumConverter<{{datatypeWithEnum}}>))]
+    public enum {{datatypeWithEnum}}
+    {
+        {{#allowableValues}}
+        {{#enumVars}}
+        {{name}}{{^isString}} = {{{value}}}{{/isString}}{{#isString}}{{^vendorExtensions.x-zero-based-enum}} = {{-index}}{{/vendorExtensions.x-zero-based-enum}}{{/isString}},
+        {{/enumVars}}
+        {{/allowableValues}}
+    }
+
+    {{/vendorExtensions.x-mapi-inner-enum}}
+    {{/vars}}
+    {{#vars}}
+    {{#isEnum}}
+    [JsonPropertyName("{{vendorExtensions.x-mapi-json-name}}")]
+    public {{{vendorExtensions.x-mapi-type}}} {{name}} { get; init; }
+
+    {{/isEnum}}
+    {{/vars}}
+    {{#vars}}
+    {{^isEnum}}
+    {{^isInherited}}
+    [JsonPropertyName("{{vendorExtensions.x-mapi-json-name}}")]
+    public {{{vendorExtensions.x-mapi-type}}} {{name}} { get; {{#isReadOnly}}private {{/isReadOnly}}init; }
+
+    {{/isInherited}}
+    {{/isEnum}}
+    {{/vars}}
+    /// <summary>
+    /// Applies the contract's validation rules in the FastEndpoints host's order and semantics.
+    /// </summary>
+    public void Validate(ValidationResult result, string prefix = "")
+    {
+        {{#vendorExtensions.x-mapi-rules}}
+        {{{.}}}
+        {{/vendorExtensions.x-mapi-rules}}
+    }
+    {{#vendorExtensions.x-mapi-patterns}}
+
+    [GeneratedRegex({{{pattern}}})]
+    private static partial Regex {{method}}();
+    {{/vendorExtensions.x-mapi-patterns}}
+}
+{{/isEnum}}
+{{/model}}
+{{/models}}

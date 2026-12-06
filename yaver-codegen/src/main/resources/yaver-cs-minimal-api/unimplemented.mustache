@@ -1,0 +1,40 @@
+{{>header}}
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using {{packageName}}.{{modelPackage}};
+
+namespace {{packageName}};
+
+/// <summary>
+/// Answers 501 for every operation that has no handler registered yet.
+/// </summary>
+public sealed class Unimplemented{{apiName}}Handlers :
+    {{#x-mapi-operations}}
+    {{handler}}{{^-last}},{{/-last}}
+    {{/x-mapi-operations}}
+{
+    private static IResult NotImplemented => TypedResults.StatusCode(StatusCodes.Status501NotImplemented);
+    {{#x-mapi-operations}}
+
+    ValueTask<HandlerResult{{#responseType}}<{{{.}}}>{{/responseType}}> {{handler}}.HandleAsync({{#hasParams}}{{operationIdCamelCase}}Request request, {{/hasParams}}CancellationToken cancellationToken) =>
+        ValueTask.FromResult(HandlerResult{{#responseType}}<{{{.}}}>{{/responseType}}.Failure(NotImplemented));
+    {{/x-mapi-operations}}
+}
+
+public static class Unimplemented{{apiName}}HandlersExtensions
+{
+    /// <summary>
+    /// Registers the 501 handler for every operation that has no handler yet. Call after the real handlers.
+    /// </summary>
+    public static IServiceCollection AddUnimplemented{{apiName}}Handlers(this IServiceCollection services)
+    {
+        services.TryAddSingleton<Unimplemented{{apiName}}Handlers>();
+        {{#x-mapi-operations}}
+        services.TryAddSingleton<{{handler}}>(static provider => provider.GetRequiredService<Unimplemented{{apiName}}Handlers>());
+        {{/x-mapi-operations}}
+        return services;
+    }
+}

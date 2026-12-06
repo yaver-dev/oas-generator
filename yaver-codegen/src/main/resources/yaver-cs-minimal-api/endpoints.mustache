@@ -1,0 +1,92 @@
+{{>header}}
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using {{packageName}}.{{modelPackage}};
+
+namespace {{packageName}};
+{{#operations}}
+{{#operation}}
+{{#hasParams}}
+
+/// <summary>
+/// Request of <c>{{operationId}}</c>: {{summary}}
+/// </summary>
+public sealed record {{operationIdCamelCase}}Request
+{
+    {{#vendorExtensions.x-mapi-request-params}}
+    {{^-first}}
+
+    {{/-first}}
+    [{{{vendorExtensions.x-mapi-attribute}}}]
+    public {{{vendorExtensions.x-mapi-type}}} {{paramName}} { get; init; }
+    {{/vendorExtensions.x-mapi-request-params}}
+}
+{{/hasParams}}
+
+/// <summary>
+/// Implements <c>{{operationId}}</c>: <c>{{vendorExtensions.x-mapi-http-method}} {{{path}}}</c>.
+/// </summary>
+public interface {{vendorExtensions.x-mapi-handler}}
+{
+    ValueTask<HandlerResult{{#vendorExtensions.x-mapi-response-type}}<{{{.}}}>{{/vendorExtensions.x-mapi-response-type}}> HandleAsync({{#hasParams}}{{operationIdCamelCase}}Request request, {{/hasParams}}CancellationToken cancellationToken);
+}
+{{/operation}}
+{{/operations}}
+
+/// <summary>
+/// Routes of the {{baseName}} operations.
+/// </summary>
+public static class {{baseName}}Endpoints
+{
+    public static RouteGroupBuilder Map{{baseName}}Endpoints(this RouteGroupBuilder group)
+    {
+        {{#operations}}
+        {{#operation}}
+        group.{{vendorExtensions.x-mapi-map-method}}("{{{basePathWithoutHost}}}{{{path}}}", static async Task<IResult> ({{#hasParams}}[AsParameters] {{operationIdCamelCase}}Request request, {{/hasParams}}[FromServices] {{vendorExtensions.x-mapi-handler}} handler, HttpContext httpContext, CancellationToken cancellationToken) =>
+            {
+                {{#vendorExtensions.x-mapi-validate-body}}
+                var validation = new ValidationResult();
+                request.{{bodyParam.paramName}}.Validate(validation, "{{bodyParam.paramName}}.");
+                if (!validation.IsValid)
+                {
+                    return {{apiName}}Responses.ValidationFailed(httpContext, validation);
+                }
+
+                {{/vendorExtensions.x-mapi-validate-body}}
+                var result = await handler.HandleAsync({{#hasParams}}request, {{/hasParams}}cancellationToken);
+                if (!result.IsSuccess)
+                {
+                    return result.Error!;
+                }
+
+                {{#vendorExtensions.x-mapi-response-type}}
+                return TypedResults.Json(result.Value, {{apiName}}JsonContext.Default.{{vendorExtensions.x-mapi-response-type-info}}, statusCode: {{vendorExtensions.successResponseCode}});
+                {{/vendorExtensions.x-mapi-response-type}}
+                {{^vendorExtensions.x-mapi-response-type}}
+                return TypedResults.StatusCode({{vendorExtensions.successResponseCode}});
+                {{/vendorExtensions.x-mapi-response-type}}
+            })
+            .WithName({{{vendorExtensions.x-mapi-name}}})
+            {{#vendorExtensions.x-mapi-anonymous}}
+            .AllowAnonymous();
+            {{/vendorExtensions.x-mapi-anonymous}}
+            {{^vendorExtensions.x-mapi-anonymous}}
+            {{#vendorExtensions.x-mapi-has-roles}}
+            .RequireAuthorization(static policy => policy.RequireRole({{{vendorExtensions.x-mapi-roles}}}));
+            {{/vendorExtensions.x-mapi-has-roles}}
+            {{^vendorExtensions.x-mapi-has-roles}}
+            .RequireAuthorization();
+            {{/vendorExtensions.x-mapi-has-roles}}
+            {{/vendorExtensions.x-mapi-anonymous}}
+
+        {{/operation}}
+        {{/operations}}
+        return group;
+    }
+}
